@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcpdoctor-py"
+version = "0.1.1"
+description = "Diagnose why an MCP server won't connect: audit your client configs, resolve commands the way GUI apps see them, run the real handshake, and get the exact cause and fix."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Kamal Mosadegh" }]
+keywords = ["mcp", "model-context-protocol", "cli", "diagnostics", "claude", "cursor", "developer-tools"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/kamalmosadegh/mcpdoctor"
+Repository = "https://github.com/kamalmosadegh/mcpdoctor"
+Issues = "https://github.com/kamalmosadegh/mcpdoctor/issues"
+
+[project.scripts]
+mcpdoctor = "mcpdoctor.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

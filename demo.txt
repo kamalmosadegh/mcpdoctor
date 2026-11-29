@@ -1,0 +1,26 @@
+$ mcpdoctor --home /tmp/demo-home
+mcpdoctor 0.1.0 — read-only diagnosis
+
+Claude Desktop — /tmp/demo-home/.config/Claude/claude_desktop_config.json
+  ✗ (config file) [parse/TRAILING_COMMA] JSON syntax error at line 4, column 3: Expecting property name enclosed in double quotes. The pattern is a trailing comma — a comma directly before a closing brace/bracket.
+      Fix: Remove the trailing comma at line 4 of /tmp/demo-home/.config/Claude/claude_desktop_config.json — JSON does not allow a comma before a closing brace/bracket, and most clients respond by silently loading zero servers.
+
+Claude Code — /tmp/demo-home/.claude.json
+  ✗ chatty-server [run/STDOUT_POLLUTION] The server answered initialize, but printed 1 non-JSON line(s) to stdout first — strict clients refuse the connection.
+      Fix: The server prints non-JSON text to stdout (1 line(s), first: 'fixture server starting up, loading plugins...'). Stdout is the JSON-RPC channel — move all logging to stderr (or a file); strict clients drop the connection when the first line is not JSON.
+  ✗ crashy-server [run/PROCESS_EXITED_EARLY] The server process exited with code 1 before answering the initialize handshake.
+      stderr (last lines):
+        Traceback (most recent call last):
+          File "/home/hatch/workspace/mcpdoctor-publish/tests/fixtures/servers/exit_early.py", line 3, in <module>
+            import this_module_does_not_exist_mcpdoctor  # noqa: F401  (intentional)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        ModuleNotFoundError: No module named 'this_module_does_not_exist_mcpdoctor'
+      Fix: The server process exits (code 1) before answering. Run it by hand to see the crash: /usr/bin/python3 /home/hatch/workspace/mcpdoctor-publish/tests/fixtures/servers/exit_early.py. Last stderr lines are shown above; fix that error first (missing dependency, bad flag, or missing environment variable are the usual causes).
+  ✓ notes-server: Healthy — fixture-healthy 1.2.3 answered initialize and tools/list with 2 tool(s); tool definitions are 359 chars ≈ ~90 tokens (rough estimate, chars/4).
+
+Cursor — /tmp/demo-home/.cursor/mcp.json
+  ✗ ghost-server [resolve/GUI_PATH] "npx" resolves in your shell (at /opt/hatch-image/bin/npx) but is invisible on the minimal PATH a GUI app inherits — the classic silent spawn ENOENT.
+      Fix: "npx" resolves in your terminal (at /opt/hatch-image/bin/npx) but is NOT on the minimal PATH that GUI apps like Cursor inherit, so the client fails with a silent spawn ENOENT. Replace "command" in /tmp/demo-home/.cursor/mcp.json with the absolute path "/opt/hatch-image/bin/npx".
+
+Summary: 1 healthy, 4 broken, 0 skipped — across 3 config file(s).
+exit code: 1
