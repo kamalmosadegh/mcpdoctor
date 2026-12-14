@@ -55,7 +55,7 @@ Healthy servers also get a **tool tax** line: tool count, tool-definition size i
 ## Quickstart
 
 ```bash
-pip install mcpdoctor-py        # (not yet published — install from source for now)
+pip install mcpdoctor-py        # live on PyPI as mcpdoctor-py 0.1.1
 # from source:
 pip install -e .
 
