@@ -9,6 +9,8 @@ terminated cleanly, whatever happens.
 
 from __future__ import annotations
 
+import codecs
+import io
 import json
 import math
 import os
@@ -75,6 +77,33 @@ def _drain(stream, sink: "queue.Queue", tag: str) -> None:
             pass
 
 
+def _drain_stdout(session: "_Session") -> None:
+    """Like :func:`_drain`, but text with no newline yet stays visible.
+
+    ``readline`` only returns at a newline, so a prompt or half a message
+    would look like silence.  The same size cap per line applies.
+    """
+    decoder = io.IncrementalNewlineDecoder(
+        codecs.getincrementaldecoder("utf-8")(errors="replace"), translate=True)
+    pending = ""
+    try:
+        while True:
+            chunk = session.proc.stdout.buffer.read1(65536)
+            *lines, pending = (pending + decoder.decode(chunk, final=not chunk)).split("\n")
+            for line in lines:
+                session.q.put(("out", line + "\n"))
+            if pending and (not chunk or len(pending) >= _LINE_READ_CAP):
+                session.q.put(("out", pending))
+                pending = ""
+            session.unfinished = pending[:_LINE_CAP]
+            if not chunk:
+                break
+    except Exception:
+        pass
+    finally:
+        session.q.put(("out", None))
+
+
 class _Session:
     """One spawned server process with drained stdout/stderr."""
 
@@ -85,8 +114,9 @@ class _Session:
             errors="replace", env=env, bufsize=1)
         self.q: "queue.Queue" = queue.Queue(maxsize=_QUEUE_MAX)
         self.stderr_lines: List[str] = []
+        self.unfinished = ""       # stdout text still waiting for its newline
         self._threads = [
-            threading.Thread(target=_drain, args=(self.proc.stdout, self.q, "out"), daemon=True),
+            threading.Thread(target=_drain_stdout, args=(self,), daemon=True),
             threading.Thread(target=_drain, args=(self.proc.stderr, self.q, "err"), daemon=True),
         ]
         for t in self._threads:
@@ -350,6 +380,27 @@ def _handshake(session: _Session, timeout: float,
                        f"server's config entry (the server crashes without "
                        f"it). Full error: run {command_line} by hand. ") + fix
             return (models.PROCESS_EXITED_EARLY, message, fix, details)
+        unfinished = session.unfinished.strip()
+        if unfinished:
+            details["unfinished_output"] = unfinished
+            if unfinished.startswith(("{", "[")):
+                what = "the start of a message"
+                detail = ("Every JSON-RPC message must end with a newline. "
+                          "Check that the server writes the whole message, "
+                          "ends it with \"\\n\", and flushes stdout.")
+            else:
+                what = "text"
+                detail = ("If it is a prompt, nobody can answer it: stdin "
+                          "carries JSON-RPC. Pass the value in \"env\" or "
+                          "\"args\" instead. If it is a log, write it to "
+                          "stderr.")
+            return (models.UNFINISHED_OUTPUT,
+                    f"No response to initialize within {timeout:g}s — the "
+                    f"server wrote {what} to stdout without a newline and "
+                    f"then went quiet: {unfinished!r}.",
+                    models.FIXES[models.UNFINISHED_OUTPUT].format(
+                        text=unfinished, detail=detail),
+                    details)
         return (models.TIMEOUT,
                 f"No response to initialize within {timeout:g}s — the "
                 "process is alive but silent.",

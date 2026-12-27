@@ -32,6 +32,7 @@ NOT_EXECUTABLE = "NOT_EXECUTABLE"              # file exists but cannot be execu
 PROCESS_EXITED_EARLY = "PROCESS_EXITED_EARLY"  # died before answering initialize
 STDOUT_POLLUTION = "STDOUT_POLLUTION"          # non-JSON lines on stdout
 TIMEOUT = "TIMEOUT"                            # no answer within the timeout
+UNFINISHED_OUTPUT = "UNFINISHED_OUTPUT"        # text on stdout, but no newline after it
 INVALID_RESPONSE = "INVALID_RESPONSE"          # answered, but not valid JSON-RPC
 INIT_ERROR = "INIT_ERROR"                      # JSON-RPC error object to initialize
 TOOLS_LIST_FAILED = "TOOLS_LIST_FAILED"        # initialize OK, tools/list failed
@@ -125,6 +126,10 @@ FIXES = {
         "(not an HTTP server, not waiting for interactive input, not stuck "
         "downloading packages — if it uses npx, pre-run it once so the "
         "package is cached)."
+    ),
+    UNFINISHED_OUTPUT: (
+        "The server wrote {text!r} to stdout and never ended the line. "
+        "{detail}"
     ),
     INVALID_RESPONSE: (
         "The server answered, but its output is not valid JSON-RPC "

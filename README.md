@@ -28,7 +28,7 @@ For every server entry in every config it finds, in order:
 | **resolve** | The command resolved twice: against your shell PATH *and* against the minimal PATH a GUI app inherits — plus existence/executability for absolute paths |
 | **run** | The server is actually spawned (with its `env` merged) and spoken to in raw JSON-RPC over stdio: `initialize` → `notifications/initialized` → `tools/list`, with stderr captured separately |
 
-Failures are classified into cause codes: `TRAILING_COMMA`, `COMMENT_IN_JSON`, `CONFIG_PARSE_ERROR`, `WRONG_TOP_LEVEL_KEY`, `SCHEMA_ERROR`, `MISSING_COMMAND`, `COMMAND_EMBEDDED_ARGS`, `INVALID_FIELD`, `COMMAND_NOT_FOUND`, `GUI_PATH`, `NOT_EXECUTABLE`, `PROCESS_EXITED_EARLY` (with the missing env var named when stderr names one), `STDOUT_POLLUTION`, `TIMEOUT`, `INVALID_RESPONSE`, `INIT_ERROR`, `TOOLS_LIST_FAILED`.
+Failures are classified into cause codes: `TRAILING_COMMA`, `COMMENT_IN_JSON`, `CONFIG_PARSE_ERROR`, `WRONG_TOP_LEVEL_KEY`, `SCHEMA_ERROR`, `MISSING_COMMAND`, `COMMAND_EMBEDDED_ARGS`, `INVALID_FIELD`, `COMMAND_NOT_FOUND`, `GUI_PATH`, `NOT_EXECUTABLE`, `PROCESS_EXITED_EARLY` (with the missing env var named when stderr names one), `STDOUT_POLLUTION`, `TIMEOUT`, `UNFINISHED_OUTPUT` (a prompt or half a message with no newline, quoted back), `INVALID_RESPONSE`, `INIT_ERROR`, `TOOLS_LIST_FAILED`.
 
 Healthy servers also get a **tool tax** line: tool count, tool-definition size in characters, and an approximate token estimate — clearly labelled as an estimate (chars ÷ 4; real tokenizers differ per model).
 

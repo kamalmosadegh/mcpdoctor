@@ -340,3 +340,58 @@ def test_51_tilde_command_resolves(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     path = _write(tmp_path, _config({"srv": {"command": "~/bin/mysrv"}}))
     assert _one(_diagnose(path)).ok is True
+
+
+# --- unfinished stdout ---------------------------------------------------------------
+
+def test_52_prompt_without_newline_is_shown(tmp_path):
+    path = _write(tmp_path, _config({"srv": {
+        "command": PY, "args": [str(SERVERS / "prompt_waits.py")]}}))
+    finding = _one(_diagnose(path, timeout=2.0))
+    assert finding.cause == models.UNFINISHED_OUTPUT
+    assert "Enter API key:" in finding.message
+    assert "env" in finding.fix
+
+
+def test_53_half_a_message_is_shown(tmp_path):
+    path = _write(tmp_path, _config({"srv": {
+        "command": PY, "args": [str(SERVERS / "half_message.py")]}}))
+    finding = _one(_diagnose(path, timeout=2.0))
+    assert finding.cause == models.UNFINISHED_OUTPUT
+    assert finding.details["unfinished_output"].startswith('{"jsonrpc"')
+    assert "newline" in finding.fix
+
+
+def test_54_unfinished_output_is_scrubbed(tmp_path):
+    script = _write(tmp_path, (
+        "import os, sys, time\n"
+        "sys.stdout.write('key ' + os.environ['MY_API_KEY'] + ' ok? ')\n"
+        "sys.stdout.flush()\ntime.sleep(3600)\n"), name="srv.py")
+    path = _write(tmp_path, _config({"srv": {
+        "command": PY, "args": [str(script)], "env": {"MY_API_KEY": SECRET}}}))
+    finding = _one(_diagnose(path, timeout=2.0))
+    assert finding.cause == models.UNFINISHED_OUTPUT
+    assert SECRET not in json.dumps(finding.to_dict())
+
+
+def test_55_silent_server_is_still_a_timeout(tmp_path):
+    path = _write(tmp_path, _config({"srv": {
+        "command": PY, "args": [str(SERVERS / "sleeper.py")]}}))
+    assert _one(_diagnose(path, timeout=1.0)).cause == models.TIMEOUT
+
+
+def test_56_long_and_split_stdout_lines_survive(tmp_path):
+    script = _write(tmp_path, (
+        "import json, sys, time\n"
+        "for line in sys.stdin:\n"
+        "    msg = json.loads(line)\n"
+        "    if 'id' not in msg: continue\n"
+        "    result = {'serverInfo': {'name': 'split'}, 'tools': [{'name': 'é' * 200000}]}\n"
+        "    raw = json.dumps({'jsonrpc': '2.0', 'id': msg['id'], 'result': result}, ensure_ascii=False).encode() + b'\\r\\n'\n"
+        "    for part in (raw[:70001], raw[70001:-1], raw[-1:]):\n"
+        "        sys.stdout.buffer.write(part); sys.stdout.buffer.flush(); time.sleep(0.05)\n"),
+        name="srv.py")
+    path = _write(tmp_path, _config({"srv": {"command": PY, "args": [str(script)]}}))
+    finding = _one(_diagnose(path))
+    assert finding.ok is True
+    assert finding.details["tool_names"] == ["é" * 200000]
