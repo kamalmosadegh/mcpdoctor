@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- New cause `UNFINISHED_OUTPUT`: a server that writes a prompt such as
+  `Enter API key: `, or half a message, and then waits was reported as
+  `TIMEOUT`, "alive but silent". The unfinished text is now shown, with
+  the matching fix. Two fixture servers and five regression tests added
+  (cases 52–56).
+
 ## 0.1.1 — 2026-11-29
 
 Pre-publish hardening pass: adversarial probing beyond the original 20
